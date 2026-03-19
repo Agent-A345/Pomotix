@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomotix — Focus Timer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient background -->
+  <div class="ambient-bg" id="ambientBg"></div>
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-icon">◎</span>
+      <span class="brand-name">Pomotix</span>
+    </div>
+    <div class="header-controls">
+      <button class="icon-btn" id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
+        <span class="icon-sun">☀</span>
+        <span class="icon-moon">☾</span>
+      </button>
+      <button class="icon-btn" id="settingsToggle" aria-label="Open settings" title="Settings">⚙</button>
+      <button class="icon-btn" id="statsToggle" aria-label="View stats" title="Stats">◈</button>
+    </div>
+  </header>
+
+  <!-- Main App -->
+  <main class="app-main">
+
+    <!-- Mode Pills -->
+    <nav class="mode-nav" role="tablist" aria-label="Timer modes">
+      <button class="mode-pill active" data-mode="work" role="tab" aria-selected="true">Work</button>
+      <button class="mode-pill" data-mode="shortBreak" role="tab" aria-selected="false">Short Break</button>
+      <button class="mode-pill" data-mode="longBreak" role="tab" aria-selected="false">Long Break</button>
+    </nav>
+
+    <!-- Timer Card -->
+    <div class="timer-card glass-card">
+      <!-- Circular Timer -->
+      <div class="timer-ring-wrap" id="timerRingWrap">
+        <svg class="timer-svg" viewBox="0 0 280 280" aria-hidden="true">
+          <defs>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="4" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Track -->
+          <circle class="ring-track" cx="140" cy="140" r="120" />
+          <!-- Progress -->
+          <circle class="ring-progress" id="ringProgress" cx="140" cy="140" r="120"
+            stroke-dasharray="753.98" stroke-dashoffset="0"
+            filter="url(#glow)" />
+        </svg>
+        <!-- Timer Display -->
+        <div class="timer-display">
+          <div class="timer-digits" id="timerDisplay" aria-live="polite" aria-atomic="true">25:00</div>
+          <div class="timer-label" id="timerLabel">Focus</div>
+        </div>
+        <!-- Pulse ring (last 60s) -->
+        <div class="pulse-ring" id="pulseRing"></div>
+      </div>
+
+      <!-- Linear progress bar -->
+      <div class="progress-bar-wrap" aria-hidden="true">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <!-- Timer Controls -->
+      <div class="timer-controls">
+        <button class="ctrl-btn secondary" id="resetBtn" aria-label="Reset timer" title="Reset (R)">↺</button>
+        <button class="ctrl-btn primary" id="startPauseBtn" aria-label="Start timer" title="Start/Pause (Space)">
+          <span class="play-icon">▶</span>
+          <span class="pause-icon">⏸</span>
+        </button>
+        <button class="ctrl-btn secondary" id="skipBtn" aria-label="Skip to next session" title="Skip">⏭</button>
+      </div>
+
+      <!-- Pomodoro Counter -->
+      <div class="pomodoro-counter" aria-label="Pomodoro sessions">
+        <span class="counter-label">Session</span>
+        <div class="pom-dots" id="pomDots">
+          <span class="pom-dot" data-idx="0"></span>
+          <span class="pom-dot" data-idx="1"></span>
+          <span class="pom-dot" data-idx="2"></span>
+          <span class="pom-dot" data-idx="3"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Grid -->
+    <div class="bottom-grid">
+
+      <!-- Task List -->
+      <div class="panel glass-card task-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Tasks</h2>
+          <span class="task-count" id="taskCount">0</span>
+        </div>
+        <div class="task-input-wrap">
+          <input type="text" id="taskInput" class="task-input" placeholder="Add a task…" maxlength="80" aria-label="New task" />
+          <button class="add-task-btn" id="addTaskBtn" aria-label="Add task">+</button>
+        </div>
+        <ul class="task-list" id="taskList" aria-label="Task list"></ul>
+      </div>
+
+      <!-- Focus Sounds -->
+      <div class="panel glass-card sound-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Ambient</h2>
+          <div class="volume-wrap">
+            <span aria-hidden="true">♪</span>
+            <input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.01" value="0.3" aria-label="Volume" />
+          </div>
+        </div>
+        <div class="sound-grid">
+          <button class="sound-btn" data-sound="rain" aria-pressed="false">
+            <span class="sound-icon">🌧</span>
+            <span>Rain</span>
+          </button>
+          <button class="sound-btn" data-sound="white" aria-pressed="false">
+            <span class="sound-icon">🌊</span>
+            <span>Waves</span>
+          </button>
+          <button class="sound-btn" data-sound="cafe" aria-pressed="false">
+            <span class="sound-icon">☕</span>
+            <span>Café</span>
+          </button>
+          <button class="sound-btn" data-sound="fire" aria-pressed="false">
+            <span class="sound-icon">🔥</span>
+            <span>Fire</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar glass-card" id="statsBar">
+      <div class="stat-item">
+        <span class="stat-value" id="statToday">0</span>
+        <span class="stat-label">Today</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-value" id="statFocus">0:00</span>
+        <span class="stat-label">Focus</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-value" id="statStreak">0</span>
+        <span class="stat-label">Streak</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Settings Panel (Overlay) -->
+  <div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="overlay-card glass-card">
+      <div class="overlay-header">
+        <h2>Settings</h2>
+        <button class="close-btn" id="settingsClose" aria-label="Close settings">✕</button>
+      </div>
+      <div class="settings-body">
+        <div class="settings-section">
+          <h3 class="settings-section-title">Durations (minutes)</h3>
+          <div class="settings-grid">
+            <label class="setting-label">
+              Work
+              <input type="number" id="setWork" class="setting-input" min="1" max="120" value="25" />
+            </label>
+            <label class="setting-label">
+              Short Break
+              <input type="number" id="setShort" class="setting-input" min="1" max="60" value="5" />
+            </label>
+            <label class="setting-label">
+              Long Break
+              <input type="number" id="setLong" class="setting-input" min="1" max="120" value="20" />
+            </label>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3 class="settings-section-title">Preferences</h3>
+          <div class="toggle-row">
+            <span>Alert Sound</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggleSound" checked aria-label="Toggle alert sound" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <span>Auto Start Breaks</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggleAutoBreak" checked aria-label="Auto start breaks" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <span>Auto Start Work</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggleAutoWork" aria-label="Auto start work" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <span>Browser Notifications</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggleNotify" aria-label="Browser notifications" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+        </div>
+        <button class="save-btn" id="saveSettings">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Panel (Overlay) -->
+  <div class="overlay" id="statsOverlay" role="dialog" aria-modal="true" aria-label="Statistics">
+    <div class="overlay-card glass-card wide-card">
+      <div class="overlay-header">
+        <h2>Statistics</h2>
+        <button class="close-btn" id="statsClose" aria-label="Close stats">✕</button>
+      </div>
+      <div class="stats-body">
+        <div class="stats-summary">
+          <div class="big-stat">
+            <span class="big-stat-value" id="bigStatToday">0</span>
+            <span class="big-stat-label">Sessions Today</span>
+          </div>
+          <div class="big-stat">
+            <span class="big-stat-value" id="bigStatTotal">0</span>
+            <span class="big-stat-label">All Time</span>
+          </div>
+          <div class="big-stat">
+            <span class="big-stat-value" id="bigStatFocus">0:00</span>
+            <span class="big-stat-label">Focus Time</span>
+          </div>
+        </div>
+        <h3 class="chart-title">Sessions — Last 7 Days</h3>
+        <canvas id="statsChart" width="560" height="160" aria-label="Sessions bar chart"></canvas>
+        <p class="suggestion-text" id="suggestionText"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
